@@ -108,7 +108,7 @@ token 对账 → :shared:jvmTest → :composeApp:compileDebugKotlin → 设备�
 | `node scripts/doctor.mjs [--strict]` | 体检（JDK/SDK/adb/wrapper/网络） | FAIL=0 |
 | `node scripts/scaffold.mjs --dir ../app --name X --pkg com.x.y [--build]` | 生成 KMP 工程 | 出包成功 |
 | `node scripts/tokens.mjs --project ../app [--check]` | token → `Tokens.kt` | 无漂移 |
-| `node scripts/gates/check_all.mjs --project ../app [--device …]` | 四层门禁 | 全 PASS |
+| `node scripts/gates/check_all.mjs --project ../app [--device …]` | 四层门禁 | 全 PASS。**设备层未加 `--device` 时不计入层数**，汇总写"N/N 层"并注明未启用；缺 `design/tokens.json` 直接 FAIL（不再"跳过即通过"） |
 | `node verify.mjs` | 技能包自检 | 无问题 |
 
 ## 诚实边界

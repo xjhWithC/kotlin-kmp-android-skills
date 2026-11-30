@@ -43,7 +43,9 @@ function step(name, fn) {
   let detail = '';
   try {
     const out = fn();
-    ok = out !== false;
+    /* 只有 fn() 正常返回才算通过；不再用 `out !== false` ——
+       那会让 `return '跳过：…'` 这种字符串被判成通过（真实缺陷）。 */
+    ok = true;
     detail = typeof out === 'string' ? out : '';
   } catch (e) {
     detail = `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() || String(e.message ?? e);
@@ -55,7 +57,13 @@ function step(name, fn) {
 
 /* 1. token 对账 ---------------------------------------------------------- */
 step('1/4 设计 token 对账（Tokens.kt vs design/tokens.json）', () => {
-  if (!existsSync(join(project, 'design', 'tokens.json'))) return '跳过：没有 design/tokens.json';
+  /* 缺 tokens.json 是"该跑但条件不具备" ⇒ FAIL，不是"跳过即通过" */
+  if (!existsSync(join(project, 'design', 'tokens.json'))) {
+    throw new Error(
+      '没有 design/tokens.json：token 是单一真源，缺它这条门禁无法判定。'
+      + '\n  先补 design/tokens.json 再跑；确实不需要 token 的工程，请删掉这一步并把理由写进 README。',
+    );
+  }
   const r = run(process.execPath, [join(SKILL, 'scripts', 'tokens.mjs'), '--project', project, '--check'], { timeout: 60_000 });
   if (!r.ok) throw new Error(r.out + r.err);
   return r.out.trim();
@@ -112,10 +120,20 @@ if (flag('build')) {
 }
 
 const failed = results.filter(r => !r.ok);
+const deviceRan = flag('device');
 console.log('\n──────── 门禁汇总 ────────');
 for (const r of results) console.log(`  ${r.ok ? 'PASS' : 'FAIL'}  ${r.name}`);
+console.log(`  合计：通过 ${results.length - failed.length} / 失败 ${failed.length}（共 ${results.length} 层）`);
+if (!deviceRan) {
+  console.log('  注意：设备层未启用（未加 --device），本次是 '
+    + results.length + ' 层口径，不代表"全部通过"。');
+}
 if (failed.length) {
   console.error(`\n${failed.length} 项失败：先修最上面那条（顺序即优先级）`);
   process.exit(1);
+}
+if (!deviceRan) {
+  console.log(`\n${results.length}/${results.length} 层通过 ✅（设备层未启用；要覆盖它请加 --device …）`);
+  process.exit(0);
 }
 console.log('\n全部门禁通过 ✅');
