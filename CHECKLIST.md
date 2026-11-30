@@ -21,7 +21,7 @@
 
 ## C. 共享层
 
-- [ ] `grep -rn "^import java\.\|^import android\." shared/src/commonMain` → 0 命中
+- [ ] `commonMain` 无平台专属 import —— 已由 `check_all` 的**前置步**固化（不用手工 grep，红了看输出里的 文件:行）
 - [ ] 每个 `expect` 都有全部 target 的 `actual`
 - [ ] 存储是接口注入（不是把 `Context` 传进 `commonMain`）
 - [ ] `Domain` 是纯函数、无 IO、无全局可变状态

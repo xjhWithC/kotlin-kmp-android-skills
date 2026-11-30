@@ -3,13 +3,18 @@
 ## 一、四层，KMP 的独特价值在第二层
 
 ```
+⓪ 共享层可移植性  check_all 前置步（扫 commonMain）  → 无平台专属 import
 ① token 对账      tokens.mjs --check              → 样式契约没漂
 ② 共享层单测      :shared:jvmTest（PC 上跑）       → 领域规则对
 ③ 壳层编译        :composeApp:compileDebugKotlin  → Compose/API 用对
 ④ 设备自证        启动 + 文案 + 截图                → 真的装得上、显示对
 ```
 
-第 ② 层是 KMP 的核心收益：**不开模拟器、不用 Robolectric**，几秒钟跑完领域规则。如果这一层跑不起来，说明平台 API 漏进 `commonMain` 了。
+第 ② 层是 KMP 的核心收益：**不开模拟器、不用 Robolectric**，几秒钟跑完领域规则。
+
+但要分清它证不了什么：**`jvmTest` 绿 ≠ 可移植**。JVM target 有 `java.*`，`import java.time.*` 照样编译、照样测试通过，
+直到你加第三个非 JVM target 才一次性炸 —— 所以"这层跑不起来说明平台 API 漏了"是错的推断（漏了它反而更容易绿）。
+"平台 API 没漏进 commonMain"要靠 ⓪ 那道静态扫描来证；`jvmTest` 只证"领域逻辑跑得起来"。
 
 ## 二、共享层怎么测
 

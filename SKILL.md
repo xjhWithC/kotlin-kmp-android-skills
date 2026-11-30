@@ -21,7 +21,9 @@ version: 1.0
 ## 三条铁律
 
 1. **逻辑进 `commonMain`，平台差异留在装配层**：能写成纯函数的一律进共享层；只有真需要平台 API 的才用 `expect/actual` 或接口注入。
-2. **共享层必须能在 PC 上测**：`./gradlew :shared:jvmTest` 一条命令跑完，不开模拟器、不用 Robolectric。做不到说明分层错了。
+2. **共享层必须能在 PC 上测**：`./gradlew :shared:jvmTest` 一条命令跑完，不开模拟器、不用 Robolectric。
+   但它只证明**逻辑可测**，**不等于可移植**——JVM target 有 `java.*`，`import java.time.*` 一样编得过、
+   测试一样绿。可移植性由 `check_all` 前置的 **commonMain 平台 API 扫描**保证（非 JVM target 的编译是更强的证据，本包未接）。
 3. **判据外置**：不接受"我看着对"；每条结论落到 tsc 等价的命令（`jvmTest` / `compileDebugKotlin` / 设备断言）。
 
 ## 分册索引

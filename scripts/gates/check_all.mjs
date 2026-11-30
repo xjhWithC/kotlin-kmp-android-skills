@@ -9,7 +9,7 @@
  *   node scripts/gates/check_all.mjs --project ../my-app --device --pkg com.x.y.compose --component com.x.y.compose/com.x.y.app.MainActivity
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { IS_WIN, findAndroidSdk, findJavaHome, run } from '../lib/env.mjs';
 
@@ -35,6 +35,7 @@ const env = {
 };
 const gradle = (tasks) => run(gradlew, [...tasks, '--console=plain', '--no-daemon'], { cwd: project, timeout: 1_200_000, env });
 
+
 const results = [];
 function step(name, fn) {
   process.stdout.write(`\n▶ ${name}\n`);
@@ -54,6 +55,41 @@ function step(name, fn) {
   if (!ok && detail) console.log(detail.split('\n').slice(-25).map(l => `    ${l}`).join('\n'));
   results.push({ name, ok });
 }
+
+/* 前置：共享层可移植性静态扫描 -------------------------------------------
+   jvmTest 能过**不代表** commonMain 可移植：JVM target 有 java.*，所以
+   `import java.time.*` 在 jvm 与 android 两个 target 上都能编、测试也照绿，
+   直到加第三个非 JVM target 才一次性炸。这条扫描把 CHECKLIST.md §C 的那条 grep 固化成门禁。 */
+step('前置 · 共享层平台 API 扫描（commonMain 不得 import java./javax./android.）', () => {
+  const commonDir = join(project, 'shared', 'src', 'commonMain');
+  if (!existsSync(commonDir)) {
+    throw new Error('找不到 shared/src/commonMain：共享层目录结构被改了，这条判据无法判定');
+  }
+  const hits = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith('.kt')) continue;
+      readFileSync(full, 'utf8').split('\n').forEach((line, index) => {
+        if (/^\s*import\s+(java|javax|android)\./.test(line)) {
+          hits.push(`${relative(project, full)}:${index + 1}  ${line.trim()}`);
+        }
+      });
+    }
+  };
+  walk(commonDir);
+  if (hits.length) {
+    throw new Error(
+      'commonMain 出现平台专属 import：jvmTest 会绿（JVM 有 java.*），但编到非 JVM target 时会炸。\n  '
+      + hits.join('\n  '),
+    );
+  }
+  return 'commonMain 无平台专属 import';
+});
 
 /* 1. token 对账 ---------------------------------------------------------- */
 step('1/4 设计 token 对账（Tokens.kt vs design/tokens.json）', () => {
