@@ -39,16 +39,32 @@ if (!adb) {
   process.exit(1);
 }
 
-const adbRun = (args, opts = {}) => execFileSync(adb, ['-e', ...args], { encoding: 'utf8', ...opts });
+/* 真机与模拟器都要能用：不能用 `adb -e`（只认唯一的模拟器）。
+   规则：优先 ANDROID_SERIAL；否则要求恰好一台在线设备；多台就报错列出候选，不猜。 */
+const listSerials = () => {
+  const out = run(adb, ['devices']).out ?? '';
+  return out
+    .split(/\r?\n/)
+    .map(line => line.trim())
+    .filter(line => line && !line.startsWith('List of devices'))
+    .map(line => line.split(/\s+/))
+    .filter(parts => parts[1] === 'device')
+    .map(parts => parts[0]);
+};
+
+const serials = listSerials();
+const serial = process.env.ANDROID_SERIAL ?? (serials.length === 1 ? serials[0] : undefined);
+if (!serial) {
+  console.error(serials.length === 0
+    ? '没有在线设备/模拟器：先启动模拟器或插真机'
+    : `在线设备不止一台，请用 ANDROID_SERIAL 指定其一：\n  ${serials.join('\n  ')}`);
+  process.exit(1);
+}
+
+const adbRun = (args, opts = {}) => execFileSync(adb, ['-s', serial, ...args], { encoding: 'utf8', ...opts });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const failures = [];
-
-const devices = run(adb, ['devices']).out;
-if (!/device\b/.test(devices.replace(/List of devices attached/, ''))) {
-  console.error('没有在线设备/模拟器：先启动模拟器或插真机');
-  process.exit(1);
-}
 
 adbRun(['shell', 'am', 'force-stop', pkg]);
 adbRun(['shell', 'am', 'start', '-n', component]);
