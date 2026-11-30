@@ -11,6 +11,13 @@ version: 1.0
 
 **怎么用**：本文件每次加载；细节在 `references/`；命令在 `scripts/`。
 
+## 什么时候不要用
+
+- **Java 为主的传统安卓工程**：本包是纯 Kotlin + Compose，传统 View / XML 体系的判据不适用。
+- **iOS / 鸿蒙交付**：KMP 共享层能在 PC 上跑单测，但不代出其它端产物。
+- **完全没有设备**：设备门禁 `scripts/gates/device.mjs` 需要真机或模拟器；无设备时只能跑到 jvmTest 与编译。
+- **只做单端且不打算复用逻辑**：KMP 的模块划分是额外成本（Compose 与 Gradle 部分仍然适用）。
+
 ## 三条铁律
 
 1. **逻辑进 `commonMain`，平台差异留在装配层**：能写成纯函数的一律进共享层；只有真需要平台 API 的才用 `expect/actual` 或接口注入。
@@ -118,3 +125,9 @@ cp -r kotlin-kmp-android <你的工程>/.agents/skills/kotlin-kmp-android
 ```
 
 技能没出现先跑 `node verify.mjs`。
+
+## 与其他技能的关系
+
+- 不确定该用哪个包：先走 `arch-router`，跨栈任务按它给的顺序加载，**不要并行读两本**。
+- 从零生成骨架并跑到第一道门禁：`arch-scaffold`。
+- 评审现有工程：`arch-review`——它把本包的分册并行分给子代理，比顺序读便宜。
