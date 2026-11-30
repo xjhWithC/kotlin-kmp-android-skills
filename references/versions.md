@@ -6,11 +6,11 @@
 |---|---|---|---|
 | Kotlin | `2.1.20` | 根 `build.gradle.kts` | 能，但 Compose 插件必须同版本 |
 | Compose 编译器插件 | `2.1.20` | 同上 | **必须等于 Kotlin 版本** |
-| AGP | `8.9.3` | 同上 | 能升，需 Gradle 与 compileSdk 匹配 |
+| AGP | `8.9.3` | 同上 | 能升，需 Gradle 与 compileSdk 匹配；**8.9 上限 API 35** |
 | Gradle | `8.14.3` | wrapper properties | ≥8.11（AGP 8.9 要求） |
 | Compose BOM | `2025.06.00` | composeApp | 升 BOM 会同时升 material3/ui |
 | JDK | 17 | AGP | 18–21 可用，非基线 |
-| compileSdk | 35 | composeApp / shared | 36 也行 |
+| compileSdk | 35 | composeApp / shared | 36 需 AGP 8.10+；Play 自 2026-08-31 起要求 ≥36，上架前先把 AGP 一起升 |
 | minSdk | 24 | 同上 | 降它要查依赖 |
 | kotlinx-datetime | `0.6.2` | shared | 0.7+ 有 API 变动（`Clock` 迁移） |
 | kotlinx-serialization-json | `1.8.1` | shared | 与 Kotlin 主版本配套 |

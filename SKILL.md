@@ -41,12 +41,12 @@ version: 1.0
 | 项 | 版本 | 说明 |
 |---|---|---|
 | Kotlin | **2.1.20** | 与 Compose 编译器插件同版本（K2 起编译器随 Kotlin 发布） |
-| AGP | **8.9.3** | 支持 compileSdk 35/36；需要 Gradle ≥ 8.11 |
+| AGP | **8.9.3** | 官方支持到 **API 35**（compileSdk 36 需要 AGP 8.10+）；需要 Gradle ≥ 8.11 |
 | Gradle | **8.14.3** | 由 wrapper 自动下载；**wrapper jar 随技能包自带** |
 | Compose BOM | **2025.06.00** | runtime/ui/foundation/material3 统一由 BOM 管版本 |
 | activity-compose | 1.10.1 | `setContent` 入口 |
 | JDK | 17 | AGP 8.9 基线 |
-| compileSdk / targetSdk | 35 | 36 也行，AGP 8.9 支持 |
+| compileSdk / targetSdk | 35 | AGP 8.9 上限是 API 35。**要上 Google Play 就得先升 AGP**：Play 自 2026-08-31 起要求新应用与更新 targetSdk ≥ 36 —— 只改数字会在配置阶段被 AGP 拦下 |
 | minSdk | 24 | 降它要检查依赖 |
 | kotlinx-datetime | 0.6.2 | `LocalDate + DatePeriod` 自带日历语义 |
 | kotlinx-serialization-json | 1.8.1 | 与 Kotlin 2.1 配套 |
