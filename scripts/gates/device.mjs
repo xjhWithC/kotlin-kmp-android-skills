@@ -4,6 +4,9 @@
  *
  *   node scripts/gates/device.mjs --pkg com.example.app --component com.example.app/.MainActivity
  *   node scripts/gates/device.mjs --pkg com.example.app --component ... --expect "今日完成|最佳连续" --shot ./shots/a.png
+ *   node scripts/gates/device.mjs ... --expect-exact    # 默认按子串匹配，加它才要求完全相等
+ *
+ * 设备选择：优先 ANDROID_SERIAL；否则要求恰好一台在线设备；多台会报错列出候选（不会瞎猜）。
  *
  * 判据：
  *   1) 窗口焦点在该包上（没崩、没被别的应用盖住）
@@ -81,13 +84,22 @@ adbRun(['shell', 'uiautomator', 'dump', '/sdcard/gate-ui.xml']);
 const xml = adbRun(['shell', 'cat', '/sdcard/gate-ui.xml']);
 const texts = [...xml.matchAll(/(?:text|content-desc)="([^"]*)"/g)].map(m => m[1]).filter(Boolean);
 
-const missing = expect.filter(e => !texts.includes(e));
-if (missing.length) failures.push(`无障碍树缺文案：${missing.join(' | ')}`);
+/* Compose 会把子节点文案合并进父节点，RN 的 content-desc 也可能拼接：
+   用完全相等匹配，会把"肉眼看得见、树里读不到"误判成缺失（照本文档示例必红）。
+   默认按子串匹配；确实要严格相等时加 --expect-exact。 */
+const expectExact = flag('expect-exact');
+const hasText = (needle) => texts.some((text) => (expectExact ? text === needle : text.includes(needle)));
+const missing = expect.filter((e) => !hasText(e));
+if (missing.length) {
+  failures.push(`无障碍树缺文案：${missing.join(' | ')}`);
+  const preview = texts.slice(0, 8).map((text) => `"${text}"`).join(' / ');
+  if (preview) failures.push(`  树上现有文案（前 8 条，用 --verbose 看全部）：${preview}`);
+}
 
 if (shot) {
   const out = resolve(shot);
   mkdirSync(dirname(out), { recursive: true });
-  const png = execFileSync(adb, ['-e', 'exec-out', 'screencap', '-p'], { encoding: 'buffer' });
+  const png = execFileSync(adb, ['-s', serial, 'exec-out', 'screencap', '-p'], { encoding: 'buffer' });
   writeFileSync(out, png);
 }
 

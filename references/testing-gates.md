@@ -74,7 +74,7 @@ RN 侧 `console.log` 会进 stderr —— 抓的时候两路都要收。
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 断言里读不到占位符 | `decorationBox` 的占位符不进无障碍树 | **补语义**（`contentDescription`），再让断言同时认 `text` 与 `content-desc` |
-| 断言里多了一堆节点 | Compose 把子节点合并进父节点语义 | 断言只针对"用户能读到的文案"，不要断言节点数量 |
+| 断言里多了一堆节点 | Compose 把子节点合并进父节点语义 | 断言只针对"用户能读到的文案"，不要断言节点数量。`device.mjs` 因此**默认按子串匹配**（要严格相等加 `--expect-exact`）；用完全相等会把合并节点里的文案误判成缺失 |
 
 ```bash
 node scripts/gates/device.mjs \
